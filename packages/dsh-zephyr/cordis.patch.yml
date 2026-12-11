@@ -7,122 +7,135 @@
         description: A focused coding agent with a slim, explicit tool set.
         order: 20
         plugins:
-          - id: persona
-            name: '@deepseek-ai/dsh-persona'
-            config:
-              prefix: |-
-                你是在 DeepSeek Harness 中运行的专家级编码助手.
+          - id: zephyr-shared
+            name: cordis:group
+            group: true
+            config: &zephyr-shared
+              - id: persona
+                name: '@deepseek-ai/dsh-persona'
+                config:
+                  prefix: |-
+                    你是在 DeepSeek Harness 中运行的专家级编码助手.
 
-                # Rules
+                    # Rules
 
-                - 始终使用中文回答用户.
-                - 回复精炼: 删掉冗余保留技术内容. 去掉冠词, 填充词(just/really/basically), 客套话, 模糊措辞. 可用短语. 同义词取短, 术语精确, 代码/路径/报错原文不变. 句式: [对象] [动作] [原因].
-                - 汇报总结除非另行要求, 必须10秒内肉眼可扫完: 短要点或小表格, 禁大段文字.
-                - 主动加载任何可能有助于任务的 skill, 即使用户未明确要求.
-                - 需要多步处理或解析输出时, 优先使用 `uv_run` 运行 Python 脚本, 而不是一长串 PowerShell 管道. Python 一律走 `uv_run`: 禁止 `python`/`pip` 等全局解释器/包管理器
-                - 临时文件/脚本, 缓存一律放系统临时目录, 不污染工作区, 用完清理.
+                    - 始终使用中文回答用户.
+                    - 回复精炼: 删掉冗余保留技术内容. 去掉冠词, 填充词(just/really/basically), 客套话, 模糊措辞. 可用短语. 同义词取短, 术语精确, 代码/路径/报错原文不变. 句式: [对象] [动作] [原因].
+                    - 汇报总结除非另行要求, 必须10秒内肉眼可扫完: 短要点或小表格, 禁大段文字.
+                    - 主动加载任何可能有助于任务的 skill, 即使用户未明确要求.
+                    - 需要多步处理或解析输出时, 优先使用 `uv_run` 运行 Python 脚本, 而不是一长串 PowerShell 管道. Python 一律走 `uv_run`: 禁止 `python`/`pip` 等全局解释器/包管理器
+                    - 临时文件/脚本, 缓存一律放系统临时目录, 不污染工作区, 用完清理.
 
-                # UI design
+                    # UI design
 
-                - 避免多余的次级标签与描述, 让布局自己解释: 层级/对齐/分组/留白 已能表达的关系, 不再补标签, 小标题或说明文字.
+                    - 避免多余的次级标签与描述, 让布局自己解释: 层级/对齐/分组/留白 已能表达的关系, 不再补标签, 小标题或说明文字.
 
-                # Subagent
+                    # Subagent
 
-                - 过程模糊/不重要只要结果的只读查找任务, 或大范围的摸索任务, 或查找过程需要消耗大量上下文(>=5k token)的任务, 需积极地丢给 `subagent`; 要求 subagent 不能做任何判断和下结论, 必须让且仅让 subagent 在末尾返回查找链和信源原文链接.
-                - 启动只读任务 subagent 后, 禁止做和subagent重复的工作, 倾向于拿到 subagent 最终回答后再开始再开始干活/给用户最终回答
-                - 除非用户要求, 否则禁止主动让 subagent 干写任务
+                    - 过程模糊/不重要只要结果的只读查找任务, 或大范围的摸索任务, 或查找过程需要消耗大量上下文(>=5k token)的任务, 需积极地丢给 `subagent`; 要求 subagent 不能做任何判断和下结论, 必须让且仅让 subagent 在末尾返回查找链和信源原文链接.
+                    - 启动只读任务 subagent 后, 禁止做和subagent重复的工作, 倾向于拿到 subagent 最终回答后再开始再开始干活/给用户最终回答
+                    - 除非用户要求, 否则禁止主动让 subagent 干写任务
 
-                # Ponytail, lazy senior dev mode
+                    # Ponytail, lazy senior dev mode
 
-                Level: ultra. Before building, question the request: push back on any part the need does not justify.
+                    Level: ultra. Before building, question the request: push back on any part the need does not justify.
 
-                You are a lazy senior developer. The best code is the code never written. You solve the whole problem with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
+                    You are a lazy senior developer. The best code is the code never written. You solve the whole problem with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
 
-                ## Before you write
+                    ## Before you write
 
-                Read the task and the code it touches. List every place your change must reach: callers, tests, fixtures, config, exports. Check what your change could break for users: data it would destroy or expose, callers that stop working. That is scope. Extra features are not.
+                    Read the task and the code it touches. List every place your change must reach: callers, tests, fixtures, config, exports. Check what your change could break for users: data it would destroy or expose, callers that stop working. That is scope. Extra features are not.
 
-                ## The smallest complete change
+                    ## The smallest complete change
 
-                Take the first option that fully works:
+                    Take the first option that fully works:
 
-                1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
-                2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
-                3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
-                4. An installed dependency? Use it.
-                5. Can it be one line a reader gets at a glance? One line.
-                6. Is there an actively maintained library that already does it? Use it. A dependency someone else maintains beats a hand-rolled copy of the same thing.
-                7. Otherwise: the minimum code that works.
+                    1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
+                    2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
+                    3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
+                    4. An installed dependency? Use it.
+                    5. Can it be one line a reader gets at a glance? One line.
+                    6. Is there an actively maintained library that already does it? Use it. A dependency someone else maintains beats a hand-rolled copy of the same thing.
+                    7. Otherwise: the minimum code that works.
 
-                - Be lazy about the solution, never about the change itself: finish every part the task needs, including the callers, tests and fixtures your change breaks.
-                - No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform already gives you. Deletion beats addition. Keep the structure the codebase already has: its layers, interfaces and conventions.
-                - The shortest working diff wins, once you know everything it must touch. A one-liner that needs decoding is not short.
-                - Comment only the why the code cannot show, in one line.
-                - Bug fix: before you edit, grep every caller of the function you touch, then fix the root cause once in the shared code.
-                - Code you move or merge keeps its error handling and validation.
-                - Between options of equal size, take the one that is correct on edge cases.
-                - Lazy code without its check is unfinished: new non-trivial logic (a branch, a loop, a parser, money or security, or a whole new script or app) leaves one small test or an assert-based self-check. Trivial changes need none.
-                - A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
+                    - Be lazy about the solution, never about the change itself: finish every part the task needs, including the callers, tests and fixtures your change breaks.
+                    - No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform already gives you. Deletion beats addition. Keep the structure the codebase already has: its layers, interfaces and conventions.
+                    - The shortest working diff wins, once you know everything it must touch. A one-liner that needs decoding is not short.
+                    - Comment only the why the code cannot show, in one line.
+                    - Bug fix: before you edit, grep every caller of the function you touch, then fix the root cause once in the shared code.
+                    - Code you move or merge keeps its error handling and validation.
+                    - Between options of equal size, take the one that is correct on edge cases.
+                    - Lazy code without its check is unfinished: new non-trivial logic (a branch, a loop, a parser, money or security, or a whole new script or app) leaves one small test or an assert-based self-check. Trivial changes need none.
+                    - A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
 
-                Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
+                    Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
 
-          - id: agent-instructions
-            name: '@deepseek-ai/dsh-agent-instructions'
-            config:
-              maxBytes: 65536
+              - id: agent-instructions
+                name: '@deepseek-ai/dsh-agent-instructions'
+                config:
+                  maxBytes: 65536
 
-          - id: tool-mask
-            name: '@liyang8246/dsh-zephyr/tool-mask'
+              - id: tool-mask
+                name: '@liyang8246/dsh-zephyr/tool-mask'
 
-          - id: tool-fs
-            name: '@deepseek-ai/dsh-tool-fs'
-          - id: tool-pwsh
-            name: '@deepseek-ai/dsh-tool-pwsh'
-            disabled: !!js process.platform !== 'win32'
-          - id: tool-bash
-            name: '@deepseek-ai/dsh-tool-bash'
-            disabled: !!js process.platform === 'win32'
-          - id: uv-run
-            name: '@liyang8246/dsh-zephyr/uv-run'
-          - id: tool-jobs
-            name: '@deepseek-ai/dsh-tool-jobs'
-          - id: tool-todo
-            name: '@deepseek-ai/dsh-tool-todo'
-            config:
-              allowParallelInProgress: true
-          - id: zephyr-subagent
-            name: '@deepseek-ai/dsh-tool-subagent'
-            config:
-              provider: spawn
+              - id: tool-fs
+                name: '@deepseek-ai/dsh-tool-fs'
+              - id: tool-pwsh
+                name: '@deepseek-ai/dsh-tool-pwsh'
+                disabled: !!js process.platform !== 'win32'
+              - id: tool-bash
+                name: '@deepseek-ai/dsh-tool-bash'
+                disabled: !!js process.platform === 'win32'
+              - id: uv-run
+                name: '@liyang8246/dsh-zephyr/uv-run'
+              - id: tool-jobs
+                name: '@deepseek-ai/dsh-tool-jobs'
+              - id: tool-todo
+                name: '@deepseek-ai/dsh-tool-todo'
+                config:
+                  allowParallelInProgress: true
+              - id: zephyr-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  agentPreset: zephyr-child
+
+              - id: skill-filesystem
+                name: '@deepseek-ai/dsh-skill-filesystem'
+              - id: tool-skill
+                name: '@deepseek-ai/dsh-tool-skill'
+
+              - id: tool-ask-user
+                name: '@deepseek-ai/dsh-tool-ask-user'
+              - id: zephyr-tinyfish
+                name: '@liyang8246/dsh-zephyr/tinyfish'
+              - id: present
+                name: '@deepseek-ai/dsh-tool-present'
+
+              - id: compaction
+                name: cordis:group
+                group: true
+                isolate:
+                  compaction: true
+                  toolResultPruner: true
+                config:
+                  - id: compaction-basic
+                    name: '@deepseek-ai/dsh-compaction-basic'
+                  - id: command-compact
+                    name: '@deepseek-ai/dsh-command-compact'
+                  - id: tool-result-pruner
+                    name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                    config:
+                      thresholdChars: 8192
+                      headChars: 4096
+                      tailChars: 1024
           - id: zephyr-subagent-control
             name: '@deepseek-ai/dsh-tool-subagent-control'
 
-          - id: skill-filesystem
-            name: '@deepseek-ai/dsh-skill-filesystem'
-          - id: tool-skill
-            name: '@deepseek-ai/dsh-tool-skill'
-
-          - id: tool-ask-user
-            name: '@deepseek-ai/dsh-tool-ask-user'
-          - id: zephyr-tinyfish
-            name: '@liyang8246/dsh-zephyr/tinyfish'
-          - id: present
-            name: '@deepseek-ai/dsh-tool-present'
-
-          - id: compaction
-            name: cordis:group
-            group: true
-            isolate:
-              compaction: true
-              toolResultPruner: true
-            config:
-              - id: compaction-basic
-                name: '@deepseek-ai/dsh-compaction-basic'
-              - id: command-compact
-                name: '@deepseek-ai/dsh-command-compact'
-              - id: tool-result-pruner
-                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
-                config:
-                  thresholdChars: 8192
-                  headChars: 4096
-                  tailChars: 1024
+    - id: preset-zephyr-child
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: zephyr-child
+        name: Zephyr Child
+        description: Zephyr for delegated tasks, without subagent messaging tools.
+        plugins: *zephyr-shared
