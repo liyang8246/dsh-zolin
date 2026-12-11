@@ -1,7 +1,7 @@
 {
   "name": "@liyang8246/dsh-zephyr",
   "type": "module",
-  "version": "0.1.27",
+  "version": "0.1.28",
   "description": "Standalone Zephyr coding preset, persona, slim tool set and TinyFish-backed web_search and web_fetch for DeepSeek Harness.",
   "repository": {
     "type": "git",
