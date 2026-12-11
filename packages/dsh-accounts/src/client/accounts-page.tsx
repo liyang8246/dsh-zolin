@@ -29,6 +29,7 @@ export function createAccountsPage(
     const [form, setForm] = React.useState<ChannelId | null>(null)
     const [label, setLabel] = React.useState('')
     const [apiKey, setApiKey] = React.useState('')
+    const [searchKey, setSearchKey] = React.useState('')
     const [login, setLogin] = React.useState<LoginView | null>(null)
     const [copied, setCopied] = React.useState(false)
     const [removing, setRemoving] = React.useState<string | null>(null)
@@ -119,6 +120,8 @@ export function createAccountsPage(
             setApiKey('')
             setForm(null)
           }
+          if (mounted.current && request.action === 'set_search_key')
+            setSearchKey('')
         }
         else if (mounted.current) {
           if (request.action === 'login_cancel') {
@@ -188,6 +191,45 @@ export function createAccountsPage(
       )
     }
 
+    function searchPanel(): ReactElement {
+      return (
+        <div className="zph-channel">
+          <div className="zph-head zph-row zph-between">
+            <h3>{t('searchTitle')}</h3>
+            <span className="zph-muted">
+              {data?.search?.configured
+                ? t('searchConfigured')
+                : t('searchMissing')}
+            </span>
+          </div>
+          <form
+            className="zph-add"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void run({ action: 'set_search_key', key: searchKey })
+            }}
+          >
+            <div className="zph-row zph-align-end">
+              <label className="zph-grow zph-stack">
+                {t('key')}
+                <input
+                  type="password"
+                  value={searchKey}
+                  maxLength={32768}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={t('searchKeyPlaceholder')}
+                  onChange={event => setSearchKey(event.currentTarget.value)}
+                />
+              </label>
+              <button type="submit" disabled={busy || !searchKey.trim()}>{t('save')}</button>
+              {data?.search?.configured && button(t('remove'), { action: 'clear_search_key' })}
+            </div>
+          </form>
+        </div>
+      )
+    }
+
     return (
       <section className="zph-accounts" aria-label={t('title')} aria-busy={busy}>
         <style>{css}</style>
@@ -209,146 +251,151 @@ export function createAccountsPage(
         {error && <p role="alert" className="zph-error">{error}</p>}
         {!data
           ? <p role="status">{t('loading')}</p>
-          : data.channels.map((channel) => {
-              const accounts = data.accounts.filter(account => account.channel === channel.id)
-              const active = accounts.find(account => account.active)
-              const first = accounts[0]
-              return (
-                <div key={channel.id} className="zph-channel">
-                  <div className="zph-head zph-row zph-between">
-                    <h3>{channel.name}</h3>
-                    <label className="zph-switch">
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        aria-label={channel.name}
-                        checked={Boolean(active)}
-                        disabled={busy || !first}
-                        onChange={() => {
-                          if (active)
-                            void run({ action: 'deactivate', channel: channel.id })
-                          else if (first)
-                            void run({ action: 'activate', channel: channel.id, id: first.id })
-                        }}
-                      />
-                    </label>
-                  </div>
-                  {accounts.map(account => (
-                    <article key={account.id} className="zph-account">
-                      <div className="zph-row">
-                        <label>
-                          <input type="radio" name={`zph-${channel.id}`} checked={account.active} disabled={busy} onChange={() => { void run({ action: 'activate', channel: channel.id, id: account.id }) }} />
-                          <strong>{account.label}</strong>
+          : (
+              <>
+                {searchPanel()}
+                {data.channels.map((channel) => {
+                  const accounts = data.accounts.filter(account => account.channel === channel.id)
+                  const active = accounts.find(account => account.active)
+                  const first = accounts[0]
+                  return (
+                    <div key={channel.id} className="zph-channel">
+                      <div className="zph-head zph-row zph-between">
+                        <h3>{channel.name}</h3>
+                        <label className="zph-switch">
+                          <input
+                            type="checkbox"
+                            role="switch"
+                            aria-label={channel.name}
+                            checked={Boolean(active)}
+                            disabled={busy || !first}
+                            onChange={() => {
+                              if (active)
+                                void run({ action: 'deactivate', channel: channel.id })
+                              else if (first)
+                                void run({ action: 'activate', channel: channel.id, id: first.id })
+                            }}
+                          />
                         </label>
-                        {planPill(account.quota) && <span className="zph-pill">{planPill(account.quota)}</span>}
-                        <div className="zph-actions">
-                          {typeof account.quota?.resetCredits === 'number' && (
-                            <button
-                              type="button"
-                              disabled={busy || !account.quota.resetCredits}
-                              // Second click spends the credit; leaving the button disarms it, so an
-                              // armed state never outlives the intent that set it.
-                              onBlur={() => {
-                                if (resetting === account.id)
-                                  setResetting(null)
-                              }}
-                              onClick={() => {
-                                if (resetting !== account.id) {
-                                  setResetting(account.id)
-                                  return
-                                }
-                                setResetting(null)
-                                void run({ action: 'reset_credit', id: account.id })
-                              }}
-                            >
-                              {resetting === account.id
-                                ? t('confirmResetCredit')
-                                : `${t('resetCredit')} (${account.quota.resetCredits})`}
-                            </button>
-                          )}
-                          {button(t('refresh'), { action: 'refresh_quota', id: account.id })}
-                          <button
-                            type="button"
-                            disabled={busy}
-                            aria-expanded={removing === account.id}
-                            aria-controls={`zph-remove-${account.id}`}
-                            onClick={() => setRemoving(account.id)}
-                          >
-                            {t('remove')}
-                          </button>
-                        </div>
                       </div>
-                      {removing === account.id && (
-                        <div id={`zph-remove-${account.id}`} className="zph-row" role="group" aria-label={t('confirmRemove')}>
-                          <span>{t('confirmRemove')}</span>
-                          {button(t('remove'), { action: 'remove', id: account.id })}
-                          <button type="button" disabled={busy} onClick={() => setRemoving(null)}>{t('cancel')}</button>
-                        </div>
-                      )}
-                      <Quota quota={account.quota} />
-                    </article>
-                  ))}
-                  {!accounts.length && <p className="zph-account zph-muted">{t('empty')}</p>}
-                  <div className="zph-add">
-                    <button
-                      type="button"
-                      disabled={busy || (login?.status === 'pending' && login.channel !== channel.id)}
-                      onClick={() => {
-                        if (form === channel.id && login?.channel === channel.id && login.status === 'pending') {
-                          void run({ action: 'login_cancel', attemptId: login.id })
-                          return
-                        }
-                        setForm(form === channel.id
-                          ? null
-                          : channel.id)
-                        setLabel('')
-                        setApiKey('')
-                      }}
-                    >
-                      {form === channel.id
-                        ? t('cancel')
-                        : t('add')}
-                    </button>
-                    {form === channel.id && (
-                      <>
-                        <form
-                          className="zph-form"
-                          onSubmit={(event) => {
-                            event.preventDefault()
-                            if (channel.auth.includes('api-key')) {
-                              void run({
-                                action: 'add_key',
-                                channel: channel.id,
-                                label,
-                                key: apiKey,
-                              })
-                            }
-                          }}
-                        >
-                          <div className="zph-row zph-align-end">
-                            <label className="zph-grow">
-                              {t('label')}
-                              <input value={label} maxLength={160} required autoComplete="off" onChange={event => setLabel(event.currentTarget.value)} />
+                      {accounts.map(account => (
+                        <article key={account.id} className="zph-account">
+                          <div className="zph-row">
+                            <label>
+                              <input type="radio" name={`zph-${channel.id}`} checked={account.active} disabled={busy} onChange={() => { void run({ action: 'activate', channel: channel.id, id: account.id }) }} />
+                              <strong>{account.label}</strong>
                             </label>
-                            {channel.auth.includes('oauth') && button(t('login'), { action: 'login_start', channel: channel.id, label }, busy || !label.trim() || login?.status === 'pending')}
+                            {planPill(account.quota) && <span className="zph-pill">{planPill(account.quota)}</span>}
+                            <div className="zph-actions">
+                              {typeof account.quota?.resetCredits === 'number' && (
+                                <button
+                                  type="button"
+                                  disabled={busy || !account.quota.resetCredits}
+                                  // Second click spends the credit; leaving the button disarms it, so an
+                                  // armed state never outlives the intent that set it.
+                                  onBlur={() => {
+                                    if (resetting === account.id)
+                                      setResetting(null)
+                                  }}
+                                  onClick={() => {
+                                    if (resetting !== account.id) {
+                                      setResetting(account.id)
+                                      return
+                                    }
+                                    setResetting(null)
+                                    void run({ action: 'reset_credit', id: account.id })
+                                  }}
+                                >
+                                  {resetting === account.id
+                                    ? t('confirmResetCredit')
+                                    : `${t('resetCredit')} (${account.quota.resetCredits})`}
+                                </button>
+                              )}
+                              {button(t('refresh'), { action: 'refresh_quota', id: account.id })}
+                              <button
+                                type="button"
+                                disabled={busy}
+                                aria-expanded={removing === account.id}
+                                aria-controls={`zph-remove-${account.id}`}
+                                onClick={() => setRemoving(account.id)}
+                              >
+                                {t('remove')}
+                              </button>
+                            </div>
                           </div>
-                          {channel.auth.includes('api-key') && (
-                            <div className="zph-row zph-align-end">
-                              <label className="zph-grow">
-                                {t('key')}
-                                <input type="password" value={apiKey} required maxLength={32768} autoComplete="off" spellCheck={false} onChange={event => setApiKey(event.currentTarget.value)} />
-                              </label>
-                              <button type="submit" disabled={busy || !label.trim() || !apiKey.trim()}>{t('save')}</button>
+                          {removing === account.id && (
+                            <div id={`zph-remove-${account.id}`} className="zph-row" role="group" aria-label={t('confirmRemove')}>
+                              <span>{t('confirmRemove')}</span>
+                              {button(t('remove'), { action: 'remove', id: account.id })}
+                              <button type="button" disabled={busy} onClick={() => setRemoving(null)}>{t('cancel')}</button>
                             </div>
                           )}
-                        </form>
-                        {login?.channel === channel.id && loginPanel(login)}
-                      </>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
+                          <Quota quota={account.quota} />
+                        </article>
+                      ))}
+                      {!accounts.length && <p className="zph-account zph-muted">{t('empty')}</p>}
+                      <div className="zph-add">
+                        <button
+                          type="button"
+                          disabled={busy || (login?.status === 'pending' && login.channel !== channel.id)}
+                          onClick={() => {
+                            if (form === channel.id && login?.channel === channel.id && login.status === 'pending') {
+                              void run({ action: 'login_cancel', attemptId: login.id })
+                              return
+                            }
+                            setForm(form === channel.id
+                              ? null
+                              : channel.id)
+                            setLabel('')
+                            setApiKey('')
+                          }}
+                        >
+                          {form === channel.id
+                            ? t('cancel')
+                            : t('add')}
+                        </button>
+                        {form === channel.id && (
+                          <>
+                            <form
+                              className="zph-form"
+                              onSubmit={(event) => {
+                                event.preventDefault()
+                                if (channel.auth.includes('api-key')) {
+                                  void run({
+                                    action: 'add_key',
+                                    channel: channel.id,
+                                    label,
+                                    key: apiKey,
+                                  })
+                                }
+                              }}
+                            >
+                              <div className="zph-row zph-align-end">
+                                <label className="zph-grow">
+                                  {t('label')}
+                                  <input value={label} maxLength={160} required autoComplete="off" onChange={event => setLabel(event.currentTarget.value)} />
+                                </label>
+                                {channel.auth.includes('oauth') && button(t('login'), { action: 'login_start', channel: channel.id, label }, busy || !label.trim() || login?.status === 'pending')}
+                              </div>
+                              {channel.auth.includes('api-key') && (
+                                <div className="zph-row zph-align-end">
+                                  <label className="zph-grow">
+                                    {t('key')}
+                                    <input type="password" value={apiKey} required maxLength={32768} autoComplete="off" spellCheck={false} onChange={event => setApiKey(event.currentTarget.value)} />
+                                  </label>
+                                  <button type="submit" disabled={busy || !label.trim() || !apiKey.trim()}>{t('save')}</button>
+                                </div>
+                              )}
+                            </form>
+                            {login?.channel === channel.id && loginPanel(login)}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })}
+              </>
+            )}
       </section>
     )
   }

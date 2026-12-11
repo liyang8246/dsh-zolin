@@ -8,6 +8,8 @@ export type SnapshotRequest
     | { action: 'reset_credit', id: string }
     | { action: 'set_filter', filter: string }
     | { action: 'add_key', channel: ChannelId, label: string, key: string }
+    | { action: 'set_search_key', key: string }
+    | { action: 'clear_search_key' }
 
 export type LoginRequest
   = | { action: 'login_start', channel: ChannelId, label: string }

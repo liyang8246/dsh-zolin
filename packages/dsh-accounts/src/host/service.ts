@@ -1,5 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { AccountSnapshot, ChannelId, ModelCatalog, QuotaView } from '../shared/types.js'
+import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { modelCatalog } from '../providers/catalog.js'
 import { fetchCommandCodeQuota } from '../providers/commandcode/quota.js'
 import { refreshOpenAI } from '../providers/openai.js'
@@ -11,11 +12,15 @@ import { filterText, record, text } from '../shared/validation.js'
 import { Accounts } from './accounts.js'
 import { Logins } from './logins.js'
 
+/** Credential reference the Zephyr TinyFish web_search plugin reads. */
+const tinyfishKey = credentialRef('TINYFISH_API_KEY')
+
 export class ModelAccountsService {
   readonly accounts: Accounts
   readonly catalog: ModelCatalog = modelCatalog
   onChange?: () => void
   private readonly logins: Logins
+  private readonly credentials: Context['credentials']
   private readonly controller = new AbortController()
   private readonly quotas = new Map<string, QuotaView>()
   private readonly fetching = new Map<string, Promise<void>>()
@@ -25,6 +30,7 @@ export class ModelAccountsService {
   private cursor = 0
 
   constructor(ctx: Context) {
+    this.credentials = ctx.credentials
     this.accounts = new Accounts(ctx.credentials, (channel, tokens, signal) => {
       if (channel === 'openai-codex')
         return refreshOpenAI(tokens, signal)
@@ -39,6 +45,7 @@ export class ModelAccountsService {
     const views = await this.accounts.list()
     const saved = await this.accounts.quotas()
     const filter = await this.accounts.filter()
+    const search = await this.credentials.describe(tinyfishKey)
     return {
       channels,
       accounts: views.map((account) => {
@@ -51,6 +58,7 @@ export class ModelAccountsService {
         }
       }),
       filter,
+      search: { configured: search.configured },
     }
   }
 
@@ -185,6 +193,12 @@ export class ModelAccountsService {
         }
         break
       }
+      case 'set_search_key':
+        await this.credentials.set(tinyfishKey, text(args.key, 'TinyFish API key', 32768))
+        break
+      case 'clear_search_key':
+        await this.credentials.unset(tinyfishKey)
+        break
       default:
         if (action !== 'add_key')
           return this.logins.dispatch(action, args)

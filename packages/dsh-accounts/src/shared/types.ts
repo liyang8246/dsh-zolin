@@ -112,5 +112,7 @@ export interface AccountSnapshot {
   accounts: AccountView[]
   /** Saved model-name filter; empty offers every model. Absent from a Host that predates it. */
   filter?: string
+  /** TinyFish web_search key state; absent from a Host that predates it. */
+  search?: { configured: boolean }
   login?: LoginView
 }

@@ -63,6 +63,8 @@ function isSnapshot(value: unknown): value is AccountSnapshot {
   return isObject(value) && Array.isArray(value.channels) && value.channels.every(isChannel)
     && Array.isArray(value.accounts) && value.accounts.every(isAccount)
     && optionalString(value.filter)
+    && (value.search === undefined
+      || (isObject(value.search) && typeof value.search.configured === 'boolean'))
     && (value.login === undefined || isLogin(value.login))
 }
 

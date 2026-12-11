@@ -2,8 +2,8 @@
 
 DeepSeek Harness 插件集。按需安装：
 
-- [Zephyr](packages/dsh-zephyr)：精简编码工具集，提供 `uv_run` 与本机 Chromium `web_fetch`
-- [Accounts](packages/dsh-accounts)：登录 Codex、OpenCode Go、CommandCode Go
+- [Zephyr](packages/dsh-zephyr)：精简编码工具集，提供 `uv_run` 与 TinyFish `web_search` / `web_fetch`
+- [Accounts](packages/dsh-accounts)：登录 Codex、OpenCode Go、CommandCode Go，并存放 TinyFish 密钥
 - [CodeTime](packages/dsh-codetime)：配置 token，将 Harness 编码活动上报至 codetime.dev
 
 ## 构建

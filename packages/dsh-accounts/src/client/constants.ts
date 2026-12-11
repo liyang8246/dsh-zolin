@@ -6,6 +6,10 @@ export const en = {
   modelFilter: 'Model name filter',
   modelFilterPlaceholder: 'e.g. deepseek gpt minimax',
   modelFilterHint: 'Space-separated keywords, case-insensitive. The chat model picker only offers models whose name contains one of them; empty offers every model.',
+  searchTitle: 'TinyFish search',
+  searchKeyPlaceholder: 'TinyFish API key',
+  searchConfigured: 'Key set',
+  searchMissing: 'No key',
   add: 'Add account',
   label: 'Account label',
   key: 'API key',
@@ -39,6 +43,10 @@ export const zh: Record<keyof typeof en, string> = {
   modelFilter: '模型筛选',
   modelFilterPlaceholder: '例如 deepseek gpt minimax',
   modelFilterHint: '用空格分隔关键词，不区分大小写。聊天框的模型选择只列出名称含任一关键词的模型；留空列出全部。',
+  searchTitle: 'TinyFish 搜索',
+  searchKeyPlaceholder: 'TinyFish API Key',
+  searchConfigured: '已设置',
+  searchMissing: '未设置',
   add: '添加账号',
   label: '账号名称',
   key: 'API Key',
@@ -87,6 +95,7 @@ export const css = `
 .zph-accounts .zph-track{margin:6px 0 0;width:100%}.zph-accounts .zph-error{color:var(--dsw-alias-state-error-primary);overflow-wrap:anywhere}.zph-accounts .zph-quota-unavailable{padding-left:5px}.zph-accounts .zph-quota-unavailable > p{display:inline}.zph-accounts .zph-quota-unavailable > p + p{margin-left:8px}
 .zph-accounts .zph-add{padding:12px 16px;border-top:1px solid var(--dsw-alias-border-l1)}.zph-accounts .zph-form{display:flex;flex-direction:column;gap:10px;margin-top:10px}.zph-accounts .zph-form label{display:flex;flex-direction:column;gap:4px}.zph-accounts .zph-grow{flex:1 1 180px;min-width:0}.zph-accounts .zph-align-end{align-items:flex-end}
 .zph-accounts .zph-filter{display:flex;flex-direction:column;gap:4px}.zph-accounts .zph-filter label{display:flex;flex-direction:column;gap:4px}.zph-accounts .zph-filter input{width:100%}
+.zph-accounts .zph-stack{display:flex;flex-direction:column;gap:4px}
 .zph-accounts .zph-switch{display:flex;align-items:center;cursor:pointer}.zph-accounts .zph-switch input{appearance:none;-webkit-appearance:none;position:relative;width:36px;height:20px;min-height:0;padding:0;border:0;border-radius:10px;background:var(--dsw-alias-bg-layer-2);cursor:pointer;transition:background .15s}
 .zph-accounts .zph-switch input::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-label-secondary);transition:transform .15s,background .15s}
 .zph-accounts .zph-switch input:checked{background:var(--dsw-alias-label-primary)}.zph-accounts .zph-switch input:checked::after{transform:translateX(16px);background:var(--dsw-alias-bg-base)}.zph-accounts .zph-switch input:disabled{opacity:.5;cursor:default}
