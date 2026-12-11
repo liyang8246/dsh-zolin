@@ -309,6 +309,25 @@ export const modelCatalog: ModelCatalog = {
         'xhigh',
       ],
     },
+    {
+      id: 'muse-ember-1.1-free',
+      name: 'Muse Ember 1.1 Free',
+      contextWindow: 1048576,
+      maxTokens: 270000,
+      input: [
+        'text',
+        'image',
+      ],
+      reasoning: true,
+      reasoningEfforts: [
+        'minimal',
+        'low',
+        'medium',
+        'high',
+        'xhigh',
+        'max',
+      ],
+    },
   ],
   'commandcode': [
     {
