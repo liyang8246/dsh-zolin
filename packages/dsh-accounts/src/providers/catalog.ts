@@ -79,8 +79,8 @@ export const modelCatalog: ModelCatalog = {
       ],
     },
     {
-      id: 'gpt-6.2-astra',
-      name: 'GPT-6.2 Astra',
+      id: 'gpt-6.3-astra',
+      name: 'GPT-6.3 Astra',
       contextWindow: 1050000,
       maxTokens: 128000,
       input: [
