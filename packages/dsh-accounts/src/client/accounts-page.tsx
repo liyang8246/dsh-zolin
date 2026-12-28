@@ -315,21 +315,21 @@ export function createAccountsPage(
                               <button
                                 type="button"
                                 disabled={busy}
-                                aria-expanded={removing === account.id}
-                                aria-controls={`zph-remove-${account.id}`}
-                                onClick={() => setRemoving(account.id)}
+                                onClick={() => {
+                                  if (removing !== account.id) {
+                                    setRemoving(account.id)
+                                    return
+                                  }
+                                  setRemoving(null)
+                                  void run({ action: 'remove', id: account.id })
+                                }}
                               >
-                                {t('remove')}
+                                {removing === account.id
+                                  ? t('confirmRemove')
+                                  : t('remove')}
                               </button>
                             </div>
                           </div>
-                          {removing === account.id && (
-                            <div id={`zph-remove-${account.id}`} className="zph-row" role="group" aria-label={t('confirmRemove')}>
-                              <span>{t('confirmRemove')}</span>
-                              {button(t('remove'), { action: 'remove', id: account.id })}
-                              <button type="button" disabled={busy} onClick={() => setRemoving(null)}>{t('cancel')}</button>
-                            </div>
-                          )}
                           <Quota quota={account.quota} />
                         </article>
                       ))}
