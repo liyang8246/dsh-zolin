@@ -13,7 +13,7 @@ Read-only dependency source repositories are available under `.agents/clonedeps/
 
 | Dependency | Version | Path |
 | --- | --- | --- |
-| `@deepseek-ai/dsh-root` | `0.2.2-rc.1` | `.agents/clonedeps/repos/@deepseek-ai__dsh-root__fcc0` |
+| `@deepseek-ai/dsh-root` | `0.4.0-rc.1` | `.agents/clonedeps/repos/@deepseek-ai__dsh-root__a27a` |
 | `CLIProxyAPI` | `8.0.63` | `.agents/clonedeps/repos/CLIProxyAPI__6db7` |
 | `cockpit-tools` | `1.3.81` | `.agents/clonedeps/repos/cockpit-tools__7ca7` |
 | `codex-monorepo` | `0.167.0` | `.agents/clonedeps/repos/codex-monorepo__086c` |

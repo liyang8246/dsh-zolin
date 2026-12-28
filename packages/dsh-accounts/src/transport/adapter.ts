@@ -72,7 +72,14 @@ export function createTransport(ctx: Context, resolveAccount: (channel: ChannelI
     providerInfo(provider) { return { id: provider, name: channelOf(provider).name } },
     providerRetryPolicy() { return retryPolicy },
     imageRequestPricing() { return undefined },
-    imageRequestTarget(_provider, _model, image) { return { width: image.width, height: image.height, maxBytes: image.bytes } },
+    imageRequestTarget(_provider, _model, image) {
+      return {
+        width: image.width,
+        height: image.height,
+        maxImageBytes: image.bytes,
+        imageTargetBytes: image.bytes,
+      }
+    },
     async listModels(provider) {
       const channel = channelOf(provider)
       return modelCatalog[channel.source].map(entry => describe(provider, channel.id, entry))
