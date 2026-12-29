@@ -12,7 +12,7 @@ export const channels: readonly Channel[] = [
     id: 'opencode-go',
     name: 'OpenCode Go',
     source: 'opencode-go',
-    auth: ['oauth'],
+    auth: ['oauth', 'api-key'],
     consoleURL: 'https://opencode.ai/console',
   },
   {

@@ -29,6 +29,7 @@ export function createAccountsPage(
     const [form, setForm] = React.useState<ChannelId | null>(null)
     const [label, setLabel] = React.useState('')
     const [apiKey, setApiKey] = React.useState('')
+    const [showKey, setShowKey] = React.useState(false)
     const [searchKey, setSearchKey] = React.useState('')
     const [login, setLogin] = React.useState<LoginView | null>(null)
     const [copied, setCopied] = React.useState(false)
@@ -119,6 +120,7 @@ export function createAccountsPage(
           if (mounted.current && request.action === 'add_key') {
             setApiKey('')
             setForm(null)
+            setShowKey(false)
           }
           if (mounted.current && request.action === 'set_search_key')
             setSearchKey('')
@@ -255,6 +257,9 @@ export function createAccountsPage(
               <>
                 {searchPanel()}
                 {data.channels.map((channel) => {
+                  const supportsKey = channel.auth.includes('api-key')
+                  const supportsOAuth = channel.auth.includes('oauth')
+                  const keyVisible = supportsKey && (!supportsOAuth || showKey)
                   const accounts = data.accounts.filter(account => account.channel === channel.id)
                   const active = accounts.find(account => account.active)
                   const first = accounts[0]
@@ -348,6 +353,7 @@ export function createAccountsPage(
                               : channel.id)
                             setLabel('')
                             setApiKey('')
+                            setShowKey(false)
                           }}
                         >
                           {form === channel.id
@@ -360,7 +366,7 @@ export function createAccountsPage(
                               className="zph-form"
                               onSubmit={(event) => {
                                 event.preventDefault()
-                                if (channel.auth.includes('api-key')) {
+                                if (keyVisible) {
                                   void run({
                                     action: 'add_key',
                                     channel: channel.id,
@@ -375,9 +381,19 @@ export function createAccountsPage(
                                   {t('label')}
                                   <input value={label} maxLength={160} required autoComplete="off" onChange={event => setLabel(event.currentTarget.value)} />
                                 </label>
-                                {channel.auth.includes('oauth') && button(t('login'), { action: 'login_start', channel: channel.id, label }, busy || !label.trim() || login?.status === 'pending')}
+                                {supportsOAuth && button(t('login'), { action: 'login_start', channel: channel.id, label }, busy || !label.trim() || login?.status === 'pending')}
+                                {supportsOAuth && supportsKey && (
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    aria-expanded={showKey}
+                                    onClick={() => setShowKey(!showKey)}
+                                  >
+                                    {t('keyLogin')}
+                                  </button>
+                                )}
                               </div>
-                              {channel.auth.includes('api-key') && (
+                              {keyVisible && (
                                 <div className="zph-row zph-align-end">
                                   <label className="zph-grow">
                                     {t('key')}
